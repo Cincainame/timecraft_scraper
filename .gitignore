@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+# Signed-in session and Chrome profile: anyone holding these can act as you.
+.auth/
+# Company data.
+projects.json
