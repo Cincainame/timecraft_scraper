@@ -64,7 +64,7 @@ def wait_for_sign_in(browser, context):
 
 def main():
     chrome, port = find_chrome(), free_port()
-    AUTH_DIR.mkdir(exist_ok=True)
+    AUTH_DIR.mkdir(parents=True, exist_ok=True)
     # A separate profile: Chrome does not allow automating your everyday one.
     subprocess.Popen([
         chrome,

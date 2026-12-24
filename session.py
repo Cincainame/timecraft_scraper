@@ -1,8 +1,12 @@
+import argparse
 import json
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser()
+parser.add_argument("--dir", default="~/timecraft-agmo", help="folder for the session and projects.json")
+args = parser.parse_args()
+ROOT = Path(args.dir).expanduser().resolve()
 SITE = "https://timecraft.agmo.studio"
 AUTH_DIR = ROOT / ".auth"
 SESSION_FILE = AUTH_DIR / "session.json"
@@ -17,7 +21,7 @@ def write_json(path, data):
 
 def save_session(cookies):
     """cookies: {name: value}, only the ones TimeCraft's refresh endpoint needs."""
-    AUTH_DIR.mkdir(exist_ok=True)
+    AUTH_DIR.mkdir(parents=True, exist_ok=True)
     write_json(SESSION_FILE, {"cookies": cookies})
 
 

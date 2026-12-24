@@ -1,14 +1,19 @@
-"""Read-only: saves the projects you can log time to into projects.json."""
+"""Read-only: saves the projects you can log time to into project-names.json,
+your leave and public holidays for this year into absence.json,
+and the working days still without notes in dev-learnings.json into pending_days.json."""
 import json
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
 from session import ROOT, SITE, load_session, save_session, write_json
 
-OUTPUT = ROOT / "projects.json"
+OUTPUT = ROOT / "project-names.json"
+ABSENCE = ROOT / "absence.json"
+PENDING_DAYS = ROOT / "pending_days.json"
+LEARNINGS = ROOT / "dev-learnings.json"  # written by the log-learnings skill
 
 
 def call(path, method="GET", headers=None):
@@ -72,14 +77,82 @@ def get_access_token():
     print(f"Session refreshed (cookie replaced by server: {'yes' if updated != cookies else 'no'}).")
     for name, expires in expiry.items():
         print(f'  cookie "{name}" expires: {expires}')
-        
-    print(f"Access token: {data['accessToken']}")
     return data["accessToken"]
 
 
+def is_workday(day):
+    return date.fromisoformat(day).weekday() < 5
+
+
+def get_days_off(auth, start, end):
+    """Your leave and the public holidays, as {date: label}, Monday-Friday only.
+    Leave that falls on a public holiday is listed once, as the holiday."""
+    period = f"from={start}&to={end}"
+    me, _ = call("/auth/me", headers=auth)
+    markers, _ = call(f"/day-markers?{period}", headers=auth)
+    calendar, _ = call(f"/holidays?{period}", headers=auth)
+
+    # Keyed by date, so a day with two entries still counts as one day.
+    holidays = {h["date"]: h["name"] for h in calendar["days"] if is_workday(h["date"])}
+    # The endpoint can return other people's markers too, so keep only yours.
+    leave = {
+        m["date"]: m["typeName"] for m in markers["markers"]
+        if m["employeeId"] == me["id"] and is_workday(m["date"]) and m["date"] not in holidays
+    }
+    return leave, holidays
+
+
+def save_absence(auth):
+    year = date.today().year
+    leave, holidays = get_days_off(auth, f"{year}-01-01", f"{year}-12-31")
+    write_json(ABSENCE, {
+        "fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "year": year,
+        "totalAbsenceDays": len(leave) + len(holidays),
+        "leaveDays": len(leave),
+        "publicHolidayDays": len(holidays),
+        "leave": [{"date": d, "type": t} for d, t in sorted(leave.items())],
+        "publicHolidays": [{"date": d, "name": n} for d, n in sorted(holidays.items())],
+    })
+    print(f"Saved {len(leave) + len(holidays)} absence days for {year} to {ABSENCE.name} "
+          f"({len(leave)} leave, {len(holidays)} public holidays).")
+
+
+def get_logged_days():
+    """Dates with at least one note in dev-learnings.json, under any project or "others"."""
+    try:
+        text = LEARNINGS.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return set()
+    return {
+        day for entry in json.loads(text.strip() or "[]")
+        for dates in entry.values() for day, notes in dates.items() if notes
+    }
+
+
+def save_pending_days(auth):
+    weeks, _ = call("/weeks/selectable", headers=auth)
+    # weekStart is a Monday, so the next four days complete the working week.
+    days = [
+        {"date": (date.fromisoformat(w["weekStart"]) + timedelta(days=i)).isoformat(), "status": w["status"]}
+        for w in weeks for i in range(5)
+    ]
+    if days:
+        # Looked up for these dates, not taken from absence.json: an open week can cross into another year.
+        dates = [d["date"] for d in days]
+        leave, holidays = get_days_off(auth, min(dates), max(dates))
+        done = {*leave, *holidays, *get_logged_days()}
+        days = [d for d in days if d["date"] not in done]
+    write_json(PENDING_DAYS, {
+        "fetchedAt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "days": days,
+    })
+    print(f"Saved {len(days)} pending days to {PENDING_DAYS.name} (leave, public holidays and logged days left out).")
+
+
 def main():
-    token = get_access_token()
-    board, _ = call("/weeks/board", headers={"Authorization": f"Bearer {token}"})
+    auth = {"Authorization": f"Bearer {get_access_token()}"}
+    board, _ = call("/weeks/board", headers=auth)
     week = board.get("current") or {}
     if not isinstance(week.get("addable"), list) or not isinstance(week.get("projects"), list):
         sys.exit("TimeCraft changed its response format; projects.json was left untouched.")
@@ -103,6 +176,8 @@ def main():
         "projects": projects,
     })
     print(f"Saved {len(projects)} projects to {OUTPUT.name}.")
+    save_absence(auth)
+    save_pending_days(auth)
 
 
 if __name__ == "__main__":
