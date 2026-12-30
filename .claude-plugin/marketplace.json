@@ -1,0 +1,12 @@
+{
+  "name": "timecraft",
+  "description": "TimeCraft timesheet automation",
+  "owner": { "name": "Cincainame" },
+  "plugins": [
+    {
+      "name": "timecraft",
+      "source": "./",
+      "description": "Log what you worked on with Claude, and have it saved to your TimeCraft timesheet as drafts every Friday."
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "timecraft",
+  "description": "Log what you worked on with Claude, and have it saved to your TimeCraft timesheet as drafts every Friday.",
+  "author": { "name": "Cincainame" }
+}

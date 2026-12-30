@@ -100,7 +100,7 @@ def run(name, job, state, now):
         if error:
             show_page(f"TimeCraft {name} did not finish",
                       f"<p>{escape(str(error))}</p><p>It tries again every 30 minutes, but asks you to sign in only "
-                      f"once a day. To sign in sooner, run login.py. Details are in {escape(str(LOG))}.</p>")
+                      f"once a day. To sign in sooner, run /timecraft:setup in Claude Code. Details are in {escape(str(LOG))}.</p>")
     if not error:
         state[name] = now.isoformat(timespec="seconds")
         write_json(STATE, state)

@@ -18,6 +18,9 @@ TOKEN_KEY = "agmotimesheet.accessToken"
 
 
 def find_chrome():
+    mac = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    if mac.exists():
+        return mac
     for var in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
         if base := os.environ.get(var):
             exe = Path(base, "Google/Chrome/Application/chrome.exe")

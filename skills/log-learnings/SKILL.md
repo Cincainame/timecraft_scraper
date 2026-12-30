@@ -17,7 +17,7 @@ If that fails (the project does not need git), use the current folder's name. If
 - Save it, then tell the user in one sentence what was mapped, and the `previous` project if it changed:
 
 ```bash
-python3 <skill-folder>/log_learnings.py --map --project "madlad_ms" --name "MerdekaLLM Sasbadi"
+uv run --no-project --python 3.14 "${CLAUDE_SKILL_DIR}/log_learnings.py" --map --project "madlad_ms" --name "MerdekaLLM Sasbadi"
 ```
 
 - If `days_still_under_others` is not empty, list those days and say their notes were not moved.
@@ -42,7 +42,7 @@ Otherwise, read `~/timecraft-agmo/project-names.json` and compare the folder nam
 ## 2. Pick what to log
 There are two ways to use this skill. The limits on length and private data at the end of this step apply to both.
 
-**A. The user said what to log** (text after `/log-learnings`, or in their message, e.g. "log integrating meta.cleaning.machine_translated"). Log that and nothing else:
+**A. The user said what to log** (text after `/timecraft:log-learnings`, or in their message, e.g. "log integrating meta.cleaning.machine_translated"). Log that and nothing else:
 - If they gave the notes, keep their meaning and only shorten or tidy the wording. Their word is enough; it needs no proof from the session or the code.
 - If they gave a topic, write 1-3 notes about that topic only, from this session. If the session does not cover it, look in the project's files, and its git history if it has one. If that adds nothing, log their own words as one note. Never invent details.
 - For a past date, only use details from work done on that date, e.g. git commits from that day. If you cannot tell when something was done, keep to their own words.
@@ -64,10 +64,10 @@ There are two ways to use this skill. The limits on length and private data at t
 - The limit is 3 notes a day for each project (for each folder under `others`), counting notes already saved. Read that day's notes in the log first, and leave out anything they already cover.
 
 ## 3. Write with the script
-Do not edit the JSON by hand. Pass the items as a JSON list on stdin, using the path to this skill's folder. `--project` is the folder name. `--name` is the official name; leave it out if there is none or the folder is mapped, because the script looks that up. `--date` is the date from step 1; leave it out for today:
+Do not edit the JSON by hand. Pass the items as a JSON list on stdin. If `uv` is not found, try `~/.local/bin/uv`; if that fails too, ask the user to run `/timecraft:setup` first. `--project` is the folder name. `--name` is the official name; leave it out if there is none or the folder is mapped, because the script looks that up. `--date` is the date from step 1; leave it out for today:
 
 ```bash
-python3 <skill-folder>/log_learnings.py --project "sasbadi_benchmark" --name "MerdekaLLM Sasbadi" --date 2025-01-15 <<'JSON'
+uv run --no-project --python 3.14 "${CLAUDE_SKILL_DIR}/log_learnings.py" --project "sasbadi_benchmark" --name "MerdekaLLM Sasbadi" --date 2025-01-15 <<'JSON'
 ["Fixed async timeouts by batching API calls.", "Tested chat api with year payload."]
 JSON
 ```
@@ -102,10 +102,10 @@ If the file system is temporary (for example a chat sandbox) rather than the use
 Do this last, **every time the skill is used**, even if nothing was logged:
 
 ```bash
-python3 <skill-folder>/log_learnings.py --pending
+uv run --no-project --python 3.14 "${CLAUDE_SKILL_DIR}/log_learnings.py" --pending
 ```
 
 - List every date in `pending`, apart from the supervisor summary. Example: "Reminder: 2 days still need to be filled: Tue 15 Dec, Wed 16 Dec."
 - If `fetched_today` is false, add that the list is from `fetched_on` and may be out of date.
 - If `pending` is empty, say nothing, unless there is a `warning` or error: then say the pending days could not be checked.
-- Only remind, and mention they can fill a day by naming it, e.g. `/log-learnings on 15 Dec about renaming variables`. Do not make up notes for those days or edit `pending_days.json`.
+- Only remind, and mention they can fill a day by naming it, e.g. `/timecraft:log-learnings on 15 Dec about renaming variables`. Do not make up notes for those days or edit `pending_days.json`.
