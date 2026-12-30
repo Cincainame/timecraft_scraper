@@ -1,5 +1,5 @@
 """Does whatever is due, then exits. Meant to be started every 30 minutes by the computer's scheduler.
-Fetch is due every day from 9am and fill every Friday from 7:30pm. If the computer was off then,
+Fetch is due every day from 11:30am and fill every Friday from 6:30pm. If the computer was off then,
 or the job failed, the next run catches up. Fill saves drafts without asking, then opens a summary page."""
 import json
 import sys
