@@ -16,27 +16,36 @@ PENDING_DAYS = ROOT / "pending_days.json"
 LEARNINGS = ROOT / "dev-learnings.json"  # written by the log-learnings skill
 
 
-def call(path, method="GET", headers=None):
-    request = urllib.request.Request(
-        f"{SITE}/api/v1{path}", method=method,
-        headers={"User-Agent": "project-list-script/1.0", **(headers or {})},
-    )
+class ApiError(SystemExit):
+    """A request failed. Ends the script with the message unless the caller handles it.
+    status is 401 when you need to sign in, and None when TimeCraft could not be reached."""
+    def __init__(self, status, message):
+        super().__init__(message)
+        self.status = status
+
+
+def call(path, method="GET", headers=None, body=None):
+    headers = {"User-Agent": "project-list-script/1.0", **(headers or {})}
+    if body is not None:
+        body = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(f"{SITE}/api/v1{path}", method=method, headers=headers, data=body)
     try:
         with urllib.request.urlopen(request, timeout=30) as res:
             status, raw, res_headers = res.status, res.read(), res.headers
     except urllib.error.HTTPError as e:
         status, raw, res_headers = e.code, e.read(), e.headers
     except OSError as e:
-        sys.exit(f"Could not reach TimeCraft: {e}")
+        raise ApiError(None, f"Could not reach TimeCraft: {e}")
     if status == 401:
-        sys.exit("TimeCraft session missing or expired. Run login.py again.")
+        raise ApiError(status, "TimeCraft session missing or expired. Run login.py again.")
     try:
         body = json.loads(raw)
     except ValueError:
         body = {}
-    if status != 200 or not body.get("success"):
-        sys.exit(f"{path} failed (HTTP {status}): {body.get('message', 'unexpected response')}")
-    return body["data"], res_headers
+    if not 200 <= status < 300 or not body.get("success"):
+        raise ApiError(status, f"{path} failed (HTTP {status}): {body.get('message', 'unexpected response')}")
+    return body.get("data"), res_headers
 
 
 def cookie_expiry(set_cookie):
@@ -60,7 +69,7 @@ def cookie_expiry(set_cookie):
 def get_access_token():
     cookies = load_session()
     if not cookies:
-        sys.exit("Not signed in yet. Run login.py first.")
+        raise ApiError(401, "Not signed in yet. Run login.py first.")
     data, headers = call("/auth/refresh", "POST", {
         "Cookie": "; ".join(f"{k}={v}" for k, v in cookies.items()),
     })
