@@ -33,7 +33,7 @@ If `~/timecraft-agmo/run-state.json` exists, they agreed before: skip to step 4.
 
 Otherwise tell them the following, ask whether to go ahead, and wait for a clear yes:
 - Every Friday from 6:30pm, the notes they logged are saved to their own TimeCraft as drafts, **without asking each time**.
-- Days that already have hours are never changed, and nothing is submitted: they review and submit it themselves.
+- This never changes days that already have hours, and nothing is submitted: they review and submit it themselves.
 - It runs on this computer while they are logged in, and catches up if the computer was off.
 
 ## 4. Install
@@ -48,6 +48,7 @@ If it fails, show the error and help fix the cause, for example by asking them t
 ## 5. Finish
 Only if it printed "Setup is done", tell the user:
 - They log work with `/timecraft:log-learnings`, before Friday 6:30pm. A summary page opens after each fill.
+- `/timecraft:fill` saves their notes sooner. It shows the plan and asks first, and can overwrite days that already have hours.
 - `/timecraft:setup` again updates the scripts or signs in again, and `/timecraft:setup off` stops it.
 - If uv was installed in step 1: restart Claude Code before logging notes.
 - If `~/.claude/skills/log-learnings` exists: it is an older copy of the same skill, now replaced by the plugin. Offer to delete it, and do so only if they say yes.

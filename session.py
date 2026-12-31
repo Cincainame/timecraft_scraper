@@ -5,6 +5,8 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--dir", default="~/timecraft-agmo", help="folder for the session and projects.json")
+parser.add_argument("--fill", nargs="?", const="", metavar="CODE",
+                    help="run.py only: show what a manual fill would change, or save the plan that has this code")
 args = parser.parse_args()
 ROOT = Path(args.dir).expanduser().resolve()
 SITE = "https://timecraft.agmo.studio"

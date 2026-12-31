@@ -13,6 +13,8 @@ and submit them yourself. The plugin never submits anything.
   4. A summary page opens                automatic
   5. You review and submit               you, in TimeCraft
 
+To save your notes sooner, type /timecraft:fill at any time.
+
 
 WHAT YOU NEED
 -------------
@@ -70,8 +72,8 @@ From 6:30pm, the plugin goes through your open draft weeks, up to that Friday:
 
 - Each day with notes gets 8 hours, shared between that day's projects.
   For example, 3 projects get 3, 3 and 2 hours.
-- Days that already have hours are never changed. So log all your notes for a
-  day before the Friday fill: later notes for that day are not added.
+- Days that already have hours are never changed. If you log more notes for a
+  day after it was filled, type /timecraft:fill to update it.
 - Weekends, leave and public holidays are skipped.
 - Notes that match no TimeCraft project go to "Organization / Internal
   Knowledge Sharing". Check these, in case they belong somewhere else.
@@ -79,6 +81,20 @@ From 6:30pm, the plugin goes through your open draft weeks, up to that Friday:
 A summary page then opens in your browser. It lists what was saved, any
 problems, and days under 8 hours, with a link to TimeCraft. The drafts are
 already saved by then, so the page is for checking, not for approving.
+
+
+FILL WITHOUT WAITING FOR FRIDAY
+-------------------------------
+  /timecraft:fill
+
+Claude shows what will be saved, for every day with notes up to today, and asks
+before saving. The same summary page then opens. The Friday fill still runs.
+
+- Days that already have hours are changed to match your notes. Hours or text
+  you typed into TimeCraft yourself for that day are replaced or removed. Claude
+  shows you these before you say yes.
+- Days without notes, weekends, leave and public holidays are left alone.
+- Only weeks that are still a draft are changed. Nothing is submitted.
 
 
 IF YOUR COMPUTER WAS OFF ON FRIDAY
@@ -156,4 +172,4 @@ In the plugin's source code:
   fill.py               Saves your notes to TimeCraft as drafts
   login.py              Opens Chrome so you can sign in
   session.py            Reads and saves the sign-in
-  skills                The two commands you type in Claude Code
+  skills                The three commands you type in Claude Code
