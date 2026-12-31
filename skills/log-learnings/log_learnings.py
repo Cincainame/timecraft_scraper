@@ -40,17 +40,16 @@ def save_json(path, data):
     os.replace(tmp, path)
 
 
-def pending_days(pending_path, log_path, today):
+def pending_days(pending_path, data, today):
     """Days still to fill, from pending_days.json. That file is a snapshot of whole weeks,
     so leave out days that have not come yet and days logged since it was fetched."""
-    if not pending_path.exists():
-        return {"pending": [], "warning": f"{pending_path} not found."}
-    snapshot = json.loads(pending_path.read_text(encoding="utf-8-sig"))
-    text = log_path.read_text(encoding="utf-8") if log_path.exists() else ""
-    logged = {day for entry in json.loads(text.strip() or "[]")
-              for days in entry.values() for day, notes in days.items() if notes}
-    days = [date.fromisoformat(d["date"]) for d in snapshot["days"] if d["date"] not in logged]
-    fetched = datetime.fromisoformat(snapshot["fetchedAt"]).astimezone().date()
+    logged = {day for entry in data for days in entry.values() for day, notes in days.items() if notes}
+    try:
+        snapshot = json.loads(pending_path.read_text(encoding="utf-8-sig"))
+        days = [date.fromisoformat(d["date"]) for d in snapshot["days"] if d["date"] not in logged]
+        fetched = datetime.fromisoformat(snapshot["fetchedAt"]).astimezone().date()
+    except (ValueError, KeyError, TypeError, OSError) as e:  # only a reminder, so it must not fail a save
+        return {"pending": [], "warning": f"{pending_path.name} could not be read ({type(e).__name__}: {e})"}
     return {"pending": [f"{d:%a %d %b %Y}" for d in sorted(days) if d <= today],
             "fetched_on": str(fetched), "fetched_today": fetched == today}
 
@@ -59,7 +58,8 @@ for stream in (sys.stdin, sys.stdout, sys.stderr):
     stream.reconfigure(encoding="utf-8")  # Windows would otherwise garble characters like é
 
 parser = argparse.ArgumentParser()
-parser.add_argument("--pending", action="store_true", help="only show the days still to fill; save nothing")
+parser.add_argument("--context", action="store_true",
+                    help="only show this folder, the projects, that day's notes and the days still to fill; save nothing")
 parser.add_argument("--map", action="store_true", help="link --project to --name in project-map.json; log nothing")
 parser.add_argument("--replace", action="store_true", help="replace that day's notes instead of adding to them")
 parser.add_argument("--project", help="folder name of the project (required to save)")
@@ -70,8 +70,9 @@ args = parser.parse_args()
 path = Path(args.file).expanduser().resolve()
 names_path = path.parent / "project-names.json"  # always sits next to the log
 map_path = path.parent / "project-map.json"  # separate, because project-names.json gets rewritten
+pending_path = path.parent / "pending_days.json"
 today = date.today()
-if not (args.pending or args.project):
+if not (args.context or args.project):
     parser.error("--project is required")
 if args.map and not args.name:
     parser.error("--map needs --name")
@@ -79,8 +80,17 @@ if args.date and args.date > today:
     parser.error(f"--date {args.date} is in the future; log not changed")
 
 try:
-    if args.pending:
-        print(json.dumps(pending_days(path.parent / "pending_days.json", path, today), indent=2))
+    if args.context:
+        here = Path.cwd()
+        root = next((p for p in (here, *here.parents) if (p / ".git").exists()), here)
+        data, day = load_json(path, []), (args.date or today).isoformat()
+        print(json.dumps({
+            "folder": root.name, "path": str(root), "mapped_to": load_json(map_path, {}).get(root.name),
+            "projects": [{"name": p["name"], "open": p.get("open")}
+                         for p in load_json(names_path, {"projects": []})["projects"]],
+            "date": day, "notes": {name: days[day] for entry in data for name, days in entry.items() if day in days},
+            "days_to_fill": pending_days(pending_path, data, today),
+        }, indent=2, ensure_ascii=False))
         sys.exit()
 
     # A mapped folder always goes to its project. Otherwise use the name that was passed in.
@@ -153,7 +163,8 @@ except (ValueError, KeyError, TypeError, AttributeError, OSError) as e:
     sys.exit(f"Error: nothing changed ({type(e).__name__}: {e})")
 
 result = {"file": str(path), "project": project, "folder": args.project, "date": day, "notes": notes,
-          "added": [n for n in notes if n not in existing], "removed": [n for n in existing if n not in notes]}
+          "added": [n for n in notes if n not in existing], "removed": [n for n in existing if n not in notes],
+          "days_to_fill": pending_days(pending_path, data, today)}
 if warning:
     result["warning"] = warning
 print(json.dumps(result, indent=2, ensure_ascii=False))

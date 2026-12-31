@@ -10,7 +10,7 @@ disable-model-invocation: true
 Argument: "$ARGUMENTS"
 
 ## 1. Find uv
-Run `uv --version`. If it is not found, try `~/.local/bin/uv --version`. If that fails too, tell the user you are installing uv (free, from Astral), then run the line for their system:
+Run `uv --version; ls ~/timecraft-agmo/run-state.json`. The second part is for step 3. If uv is not found, try `~/.local/bin/uv --version`. If that fails too, tell the user you are installing uv (free, from Astral), then run the line for their system:
 
 ```bash
 curl -LsSf https://astral.sh/uv/install.sh | sh                                      # Mac
@@ -29,7 +29,7 @@ env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --directory "${CLAUDE_PLUGIN_ROOT}" --
 ```
 
 ## 3. Get their agreement
-If `~/timecraft-agmo/run-state.json` exists, they agreed before: skip to step 4.
+If `run-state.json` exists, they agreed before: skip to step 4.
 
 Otherwise tell them the following, ask whether to go ahead, and wait for a clear yes:
 - Every Friday from 6:30pm, the notes they logged are saved to their own TimeCraft as drafts, **without asking each time**.
@@ -46,9 +46,8 @@ env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --directory "${CLAUDE_PLUGIN_ROOT}" --
 If it fails, show the error and help fix the cause, for example by asking them to install Google Chrome. Then run it again, which is always safe. Do not edit the scripts or create the job some other way.
 
 ## 5. Finish
-Only if it printed "Setup is done", tell the user:
+Only if it printed "Setup is done". If they agreed before, just say that it is up to date and signed in: they know the rest. Otherwise tell them:
 - They log work with `/timecraft:log-learnings`, before Friday 6:30pm. A summary page opens after each fill.
 - `/timecraft:fill` saves their notes sooner. It shows the plan and asks first, and can overwrite days that already have hours.
 - `/timecraft:setup` again updates the scripts or signs in again, and `/timecraft:setup off` stops it.
 - If uv was installed in step 1: restart Claude Code before logging notes.
-- If `~/.claude/skills/log-learnings` exists: it is an older copy of the same skill, now replaced by the plugin. Offer to delete it, and do so only if they say yes.

@@ -6,8 +6,11 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from datetime import date
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 JOB = "timecraft"
 ROOT = Path.home() / "timecraft-agmo"  # same default as session.py
@@ -18,17 +21,30 @@ PYTHON = APP / (".venv/Scripts/python.exe" if WINDOWS else ".venv/bin/python")
 PLIST = Path.home() / "Library/LaunchAgents" / f"{JOB}.plist"
 
 # The settings let it run on battery and catch up after a missed start; both are off by default.
-WINDOWS_ON = r"""
-$action = New-ScheduledTaskAction -Execute "$env:TC_APP\.venv\Scripts\pythonw.exe" -Argument "`"$env:TC_APP\run.py`""
-$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).Date -RepetitionInterval (New-TimeSpan -Minutes 30)
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
-Register-ScheduledTask -TaskName $env:TC_JOB -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
-Start-ScheduledTask -TaskName $env:TC_JOB
-"""
-WINDOWS_OFF = """
-if (Get-ScheduledTask -TaskName $env:TC_JOB -ErrorAction SilentlyContinue) {
-    Unregister-ScheduledTask -TaskName $env:TC_JOB -Confirm:$false
-}
+# schtasks reads this directly, because PowerShell's scheduler commands take about 5 seconds.
+WINDOWS_TASK = f"""<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <Triggers>
+    <TimeTrigger>
+      <Repetition><Interval>PT30M</Interval></Repetition>
+      <StartBoundary>{date.today()}T00:00:00</StartBoundary>
+    </TimeTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author"><LogonType>InteractiveToken</LogonType></Principal>
+  </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>{escape(str(APP / ".venv/Scripts/pythonw.exe"))}</Command>
+      <Arguments>"{escape(str(APP / "run.py"))}"</Arguments>
+    </Exec>
+  </Actions>
+</Task>
 """
 
 
@@ -36,14 +52,14 @@ def run(*command, **options):
     subprocess.run(command, check=True, **options)
 
 
-def powershell(script):
-    run("powershell", "-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference = 'Stop'\n" + script,
-        env={**os.environ, "TC_APP": str(APP), "TC_JOB": JOB})
+def schtasks(action, *options):
+    run("schtasks", action, "/TN", JOB, *options, stdout=subprocess.DEVNULL)
 
 
 def job_off():
     if WINDOWS:
-        powershell(WINDOWS_OFF)
+        if subprocess.run(["schtasks", "/Query", "/TN", JOB], capture_output=True).returncode == 0:
+            schtasks("/Delete", "/F")
     else:
         subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{JOB}"], stderr=subprocess.DEVNULL)
         PLIST.unlink(missing_ok=True)
@@ -51,7 +67,11 @@ def job_off():
 
 def job_on():
     if WINDOWS:
-        powershell(WINDOWS_ON)
+        with tempfile.TemporaryDirectory() as folder:
+            task = Path(folder, "task.xml")
+            task.write_text(WINDOWS_TASK, encoding="utf-16")
+            schtasks("/Create", "/XML", task, "/F")
+        schtasks("/Run")
         return
     job_off()
     PLIST.parent.mkdir(parents=True, exist_ok=True)
