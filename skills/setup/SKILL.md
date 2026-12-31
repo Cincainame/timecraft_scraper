@@ -19,11 +19,13 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 
 If `uv` is not on the PATH, use `~/.local/bin/uv` in the commands below.
 
+Keep every option in those commands: they stop uv from running a Python environment or reading settings from the open project folder, which may not be trusted. In PowerShell, clear the two variables first instead of using `env -u`.
+
 ## 2. Turn off, if asked
 If the argument asks to turn it off, stop or uninstall, run this, tell the user the result, and stop here:
 
 ```bash
-uv run --no-project --python 3.14 "${CLAUDE_PLUGIN_ROOT}/setup.py" --off
+env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --directory "${CLAUDE_PLUGIN_ROOT}" --no-project --managed-python --python 3.14 setup.py --off
 ```
 
 ## 3. Get their agreement
@@ -38,7 +40,7 @@ Otherwise tell them the following, ask whether to go ahead, and wait for a clear
 First tell the user that Chrome may open, and that they should sign in with Google there. They sign in themselves: never ask for their password. Then run this with a 10-minute timeout, because it waits for them:
 
 ```bash
-uv run --no-project --python 3.14 "${CLAUDE_PLUGIN_ROOT}/setup.py"
+env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --directory "${CLAUDE_PLUGIN_ROOT}" --no-project --managed-python --python 3.14 setup.py
 ```
 
 If it fails, show the error and help fix the cause, for example by asking them to install Google Chrome. Then run it again, which is always safe. Do not edit the scripts or create the job some other way.

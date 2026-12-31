@@ -17,7 +17,7 @@ If that fails (the project does not need git), use the current folder's name. If
 - Save it, then tell the user in one sentence what was mapped, and the `previous` project if it changed:
 
 ```bash
-uv run --no-project --python 3.14 "${CLAUDE_SKILL_DIR}/log_learnings.py" --map --project "madlad_ms" --name "MerdekaLLM Sasbadi"
+uv run --no-project --no-config --python "$HOME/timecraft-agmo/app/.venv" "${CLAUDE_SKILL_DIR}/log_learnings.py" --map --project "madlad_ms" --name "MerdekaLLM Sasbadi"
 ```
 
 - If `days_still_under_others` is not empty, list those days and say their notes were not moved.
@@ -64,10 +64,10 @@ There are two ways to use this skill. The limits on length and private data at t
 - The limit is 3 notes a day for each project (for each folder under `others`), counting notes already saved. Read that day's notes in the log first, and leave out anything they already cover.
 
 ## 3. Write with the script
-Do not edit the JSON by hand. Pass the items as a JSON list on stdin. If `uv` is not found, try `~/.local/bin/uv`; if that fails too, ask the user to run `/timecraft:setup` first. `--project` is the folder name. `--name` is the official name; leave it out if there is none or the folder is mapped, because the script looks that up. `--date` is the date from step 1; leave it out for today:
+Do not edit the JSON by hand. Pass the items as a JSON list on stdin. If `uv` is not found, try `~/.local/bin/uv`. If that fails too, or the `app/.venv` environment is missing, ask the user to run `/timecraft:setup` first. Never use another Python instead: one from the open project folder could run untrusted code. `--project` is the folder name. `--name` is the official name; leave it out if there is none or the folder is mapped, because the script looks that up. `--date` is the date from step 1; leave it out for today:
 
 ```bash
-uv run --no-project --python 3.14 "${CLAUDE_SKILL_DIR}/log_learnings.py" --project "sasbadi_benchmark" --name "MerdekaLLM Sasbadi" --date 2025-01-15 <<'JSON'
+uv run --no-project --no-config --python "$HOME/timecraft-agmo/app/.venv" "${CLAUDE_SKILL_DIR}/log_learnings.py" --project "sasbadi_benchmark" --name "MerdekaLLM Sasbadi" --date 2025-01-15 <<'JSON'
 ["Fixed async timeouts by batching API calls.", "Tested chat api with year payload."]
 JSON
 ```
@@ -102,7 +102,7 @@ If the file system is temporary (for example a chat sandbox) rather than the use
 Do this last, **every time the skill is used**, even if nothing was logged:
 
 ```bash
-uv run --no-project --python 3.14 "${CLAUDE_SKILL_DIR}/log_learnings.py" --pending
+uv run --no-project --no-config --python "$HOME/timecraft-agmo/app/.venv" "${CLAUDE_SKILL_DIR}/log_learnings.py" --pending
 ```
 
 - List every date in `pending`, apart from the supervisor summary. Example: "Reminder: 2 days still need to be filled: Tue 15 Dec, Wed 16 Dec."

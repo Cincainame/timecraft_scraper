@@ -1,5 +1,5 @@
 """Installs or updates TimeCraft on this computer: scripts, sign-in, first fetch, and the job that starts run.py.
-The setup skill runs it with: uv run --no-project --python 3.14 setup.py
+The setup skill runs it. By hand, from this folder: uv run --no-project --python 3.14 setup.py
 Add --off to remove the job; the scripts, notes and session are kept."""
 import os
 import plistlib
