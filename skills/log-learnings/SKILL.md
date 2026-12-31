@@ -44,7 +44,8 @@ There are two ways to use this skill. The limits on length and private data at t
 
 **A. The user said what to log** (text after `/timecraft:log-learnings`, or in their message, e.g. "log integrating meta.cleaning.machine_translated"). Log that and nothing else:
 - If they gave the notes, keep their meaning and only shorten or tidy the wording. Their word is enough; it needs no proof from the session or the code.
-- If they gave a topic, write 1-3 notes about that topic only, from this session. If the session does not cover it, look in the project's files, and its git history if it has one. If that adds nothing, log their own words as one note. Never invent details.
+- If they gave a topic, write 1-3 notes about that topic only, from this session. If the session does not cover it, look in the current project folder only, and its git history if it has one. If that adds nothing, log their own words as one note. Never invent details.
+- **Ask before looking in any other project folder**, even to list or search it, and even if they named that project. Say which folder and why, and wait for a clear yes. If they say no, log their own words as one note.
 - For a past date, only use details from work done on that date, e.g. git commits from that day. If you cannot tell when something was done, keep to their own words.
 - If they gave more than 3, combine related ones to fit 3. If that would lose something, ask which to keep.
 
